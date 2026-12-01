@@ -76,6 +76,13 @@ GitHub Action to compile LaTeX documents. This actions runs on docker using a [m
     Enable shell-escape, use LuaLaTeX, or use XeLaTeX with `latexmk`.
     Only valid with the default `compiler: latexmk`. Default to `false`.
 
+## Annotations and job summary
+
+After each document, the action reads the LaTeX log and reports its errors and warnings as [annotations](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-a-warning-message) at the offending file and line, also for files included with `\input` or `\include`.
+On pull requests, they appear inline in the "Files changed" tab.
+The job summary lists them per root file.
+The log is expected next to the root file's job name (e.g., `main.log` for `main.tex`); with `-outdir` or `-jobname` in `args`, no annotations are created.
+
 ## Examples
 
 ### Build `main.tex` using `latexmk`
@@ -151,6 +158,22 @@ jobs:
           compiler: pdflatex
           args: -interaction=nonstopmode -shell-escape
 ```
+
+### Build using `ltx2any`
+
+[ltx2any](https://github.com/reitzig/ltx2any) runs the necessary tools itself and renders a readable digest of the log, which is added to the job summary.
+Set `args` to an empty string, as the default arguments are meant for `latexmk`:
+
+```yaml
+      - name: Compile LaTeX document
+        uses: dante-ev/latex-action@latest
+        with:
+          root_file: main.tex
+          compiler: ltx2any
+          args: ""
+```
+
+ltx2any options (e.g., `-e lualatex`) go into `args`.
 
 ### Custom build script
 

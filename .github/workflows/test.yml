@@ -133,6 +133,39 @@ jobs:
         continue-on-error: true
       - name: Check that continue_on_error still reports the failure
         run: test "${{ steps.continue_on_error.outcome }}" = failure
+      - name: Compile LaTeX document with warnings (shown as annotations)
+        uses: ./
+        with:
+          root_file: warnings.tex
+          working_directory: test/
+      - name: Compile LaTeX document with ltx2any
+        uses: ./
+        with:
+          root_file: math.tex
+          working_directory: test/
+          compiler: ltx2any
+          args: ""
+      - name: Compile erroneous LaTeX document with ltx2any
+        id: ltx2any_error
+        uses: ./
+        with:
+          root_file: error.tex
+          working_directory: test/
+          compiler: ltx2any
+          args: ""
+        continue-on-error: true
+      - name: Check that ltx2any errors fail the step
+        run: test "${{ steps.ltx2any_error.outcome }}" = failure
+      - name: Check annotations
+        # Output goes to a file: printed, the expected lines would become annotations of this step.
+        run: |
+          set -e
+          docker build -q -t latex-action .
+          docker run --rm -v "$PWD":/github/workspace -w /github/workspace \
+            -e GITHUB_WORKSPACE=/github/workspace -e INPUT_ROOT_FILE=warnings.tex -e INPUT_WORKING_DIRECTORY=test/ \
+            latex-action > "$RUNNER_TEMP/annotations.log" 2>&1
+          grep -q '^::warning .*file=test/warnings.tex,line=3::' "$RUNNER_TEMP/annotations.log"
+          grep -q '^::warning .*file=test/warnings/part.tex,line=2::Overfull' "$RUNNER_TEMP/annotations.log"
       - name: Check pdf files
         run: |
           set -e
@@ -157,6 +190,7 @@ jobs:
           file test/abc.pdf | grep -q ' PDF '
           file test/texinputs.pdf | grep -q ' PDF '
           file test/not_error.pdf | grep -q ' PDF '
+          file test/warnings.pdf | grep -q ' PDF '
       - uses: actions/upload-artifact@v4
         if: always()
         with:

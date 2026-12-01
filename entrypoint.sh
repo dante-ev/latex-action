@@ -131,6 +131,24 @@ if [[ -n "$INPUT_PRE_COMPILE" ]]; then
   eval "$INPUT_PRE_COMPILE"
 fi
 
+# Annotates errors and warnings of the LaTeX log of root file $1; best effort, never fails the build.
+# Returns 3 if the log contains errors (needed for ltx2any, which exits 0 even then).
+report() {
+  local job log markdown_log=""
+  job="$(basename "${1%.*}")"
+  if [[ "$INPUT_COMPILER" = "ltx2any" ]]; then
+    log="${job}_tmp/${job}.log"
+    markdown_log="${job}.log.md"
+  else
+    log="${job}.log"
+  fi
+  if [[ ! -f "$log" ]]; then
+    return 0
+  fi
+  BUNDLE_GEMFILE=/opt/ltx2any/Gemfile bundle exec texlogparser -f json -i "$log" 2>/dev/null |
+    ruby /root/report.rb "$1" "$markdown_log"
+}
+
 exit_code=0
 
 for f in "${root_file[@]}"; do
@@ -148,6 +166,11 @@ for f in "${root_file[@]}"; do
 
   ret=0
   "$INPUT_COMPILER" "${args[@]}" "$f" || ret="$?"
+  report "$f" || {
+    if [[ "$?" -eq 3 && "$ret" -eq 0 && "$INPUT_COMPILER" = "ltx2any" ]]; then
+      ret=1
+    fi
+  }
   if [[ "$ret" -ne 0 ]]; then
     if [[ "$INPUT_CONTINUE_ON_ERROR" = "true" ]]; then
       warn "Compiling $f failed with exit code $ret."
