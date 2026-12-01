@@ -8,11 +8,31 @@ GitHub Action to compile LaTeX documents. This actions runs on docker using a [m
 
 * `root_file`
 
-    The root LaTeX file to be compiled. This input is required.
+    The root LaTeX file(s) to be compiled. This input is required.
+    Multiple files are given one per line.
+    Glob patterns are supported, including `**` and extended globs such as `!(draft)*.tex`.
+
+    ```yaml
+    with:
+      root_file: |
+        file1.tex
+        chapters/*.tex
+    ```
 
 * `working_directory`
 
     The working directory for the latex compiler to be invoked.
+    It is created if it does not exist.
+
+* `work_in_root_file_dir`
+
+    Change to each root file's directory before compiling it.
+    Useful when each document has its own directory. Defaults to `false`.
+
+* `continue_on_error`
+
+    Continue building the remaining documents if one fails.
+    The action still reports a failure at the end. Defaults to `false`.
 
 * `compiler`
 
@@ -20,20 +40,41 @@ GitHub Action to compile LaTeX documents. This actions runs on docker using a [m
 
 * `args`
 
-    The extra arguments to be passed to the compiler. By default, it is `-pdf -latexoption=-file-line-error -latexoption=-interaction=nonstopmode`. This tells `latexmk` to use `pdflatex`. Refer to [`latexmk` document](http://texdoc.net/texmf-dist/doc/support/latexmk/latexmk.pdf) for more information.
+    The extra arguments to be passed to the compiler. By default, it is `-pdf -file-line-error -halt-on-error -interaction=nonstopmode`. This tells `latexmk` to use `pdflatex`. Refer to [`latexmk` document](http://texdoc.net/texmf-dist/doc/support/latexmk/latexmk.pdf) for more information.
 
 * `extra_system_packages`
 
     The extra packages to be installed by [`apt-get`](https://en.wikipedia.org/wiki/APT_(Package_Manager)) separated by space.
 
-* `extra_font_packages`
+* `extra_fonts`
 
-    The extra fonts such as some chinese fonts, please package them as a ZIP format.
+    Extra font files (`.ttf`/`.otf`) to install, e.g., for `fontspec`.
+    One per line; glob patterns are supported.
 
     ```yaml
     with:
-      extra_font_packages: fonts # means fonts.zip
+      extra_fonts: |
+        ./fonts/custom.ttf
+        ./fonts/*.otf
     ```
+
+* `extra_font_packages`
+
+    Deprecated, use `extra_fonts`.
+    Fonts packaged as ZIP file (`fonts` means `fonts.zip`).
+
+* `pre_compile`
+
+    Bash commands to execute before compilation, e.g., `tlmgr update --self && tlmgr update --all`.
+
+* `post_compile`
+
+    Bash commands to execute after compilation, e.g., `latexmk -c`.
+
+* `latexmk_shell_escape`, `latexmk_use_lualatex`, `latexmk_use_xelatex`
+
+    Enable shell-escape, use LuaLaTeX, or use XeLaTeX with `latexmk`.
+    Only valid with the default `compiler: latexmk`. Default to `false`.
 
 ## Examples
 
@@ -138,12 +179,36 @@ Real life example: <https://github.com/koppor/plantuml/blob/main/.github/workflo
 
 ### How to use XeLaTeX or LuaLaTeX instead of pdfLaTeX?
 
-By default, this action uses pdfLaTeX. If you want to use XeLaTeX or LuaLaTeX, you can set the `args` to `-xelatex -latexoption=-file-line-error -latexoption=-interaction=nonstopmode` or `-lualatex -latexoption=-file-line-error -latexoption=-interaction=nonstopmode` respectively. Alternatively, you could create a `.latexmkrc` file. Refer to the [`latexmk` document](https://mg.readthedocs.io/latexmk.html) for more information.
+By default, this action uses pdfLaTeX. If you want to use XeLaTeX or LuaLaTeX, set `latexmk_use_xelatex: true` or `latexmk_use_lualatex: true` respectively. Alternatively, you could create a `.latexmkrc` file. Refer to the [`latexmk` document](https://mg.readthedocs.io/latexmk.html) for more information.
 Please mind that it is **not recommend** to change the `compiler` parameter, as the by default used `latexmk` has the advantage of determinating the (re)compilation steps automatically and executes them.
 
 ### How to enable `--shell-escape`?
 
-To enable `--shell-escape`, you should add it to `args`. For example, set `args` to `-pdf -latexoption=-file-line-error -latexoption=-interaction=nonstopmode -latexoption=-shell-escape` when using pdfLaTeX.
+Set `latexmk_shell_escape: true`.
+When not using `latexmk`, add `-shell-escape` to `args`.
+
+### How to add additional paths to the LaTeX input search path?
+
+If you have custom package (`.sty`) or class (`.cls`) files in other directories, add them to the `TEXINPUTS` environment variable:
+
+```yaml
+- uses: dante-ev/latex-action@latest
+  with:
+    root_file: main.tex
+  env:
+    TEXINPUTS: ".:./custom_template//:"
+```
+
+Use paths relative to the working directory.
+Do not use `${{ github.workspace }}`: the action runs in a Docker container, where the workspace is mounted at a different path.
+More information on `TEXINPUTS` is available [at TeX.SX](https://tex.stackexchange.com/a/93733).
+
+### The build fails, how to solve it?
+
+1. Check the GitHub Actions log for the error message.
+2. Build the document locally with the same TeX Live version, e.g., using the [docker image](https://github.com/dante-ev/docker-texlive).
+3. Narrow the problem down to a [minimal working example](https://tex.meta.stackexchange.com/q/228).
+4. [Open an issue](https://github.com/dante-ev/latex-action/issues/new) with that example.
 
 ### Where does the initial code come from?
 
@@ -194,9 +259,20 @@ Here is an example that rebuilds uses the cache at most once a day. The files to
 
 ## Where to find my PDF?
 
-Please use an appropriate GitHub action.
-One option is [upload-artifact](https://github.com/actions/upload-artifact), which collects the build artifacts and stores them into a GitHub space.
-Another option is to use rsync via [action-rsyncer](https://github.com/Pendect/action-rsyncer).
+The PDF is placed next to the LaTeX source file.
+Use an appropriate GitHub action to make it available:
+
+* [upload-artifact](https://github.com/actions/upload-artifact) stores it as artifact of the workflow run:
+
+  ```yaml
+  - uses: actions/upload-artifact@v4
+    with:
+      name: PDF
+      path: main.pdf
+  ```
+
+* [action-gh-release](https://github.com/softprops/action-gh-release) attaches it to a GitHub release.
+* `rsync` via [action-rsyncer](https://github.com/Pendect/action-rsyncer), `scp`, or a push to the `gh-pages` branch deploys it elsewhere.
 
 ## Available versions
 

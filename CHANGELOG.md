@@ -12,6 +12,24 @@ We use letters instead of numbers to avoid confusion with the automatic builds s
 
 This version is continuously built based on [DANTE e.V.'s docker-texlive `edge` build](https://github.com/dante-ev/docker-texlive/).
 
+### Added
+
+- `root_file` accepts multiple files (one per line) and glob patterns, including `**` and extended globs. Ported from [xu-cheng/latex-action](https://github.com/xu-cheng/latex-action).
+- New inputs `work_in_root_file_dir`, `continue_on_error`, `pre_compile`, `post_compile`, `extra_fonts`, `latexmk_shell_escape`, `latexmk_use_lualatex`, and `latexmk_use_xelatex`.
+- `working_directory` is created if it does not exist.
+- Git commands work inside the workspace (it is registered as `safe.directory`).
+- FAQs on `TEXINPUTS`, failing builds, and publishing the PDF.
+
+### Changed
+
+- Default `args` are `-pdf -file-line-error -halt-on-error -interaction=nonstopmode`: the build stops at the first LaTeX error.
+- A missing `root_file` is reported with a clear error message.
+- `extra_system_packages` installs non-interactively and without suggested packages.
+
+### Deprecated
+
+- `extra_font_packages`: use `extra_fonts` instead.
+
 ## [2026-C] - 2026-10-18
 
 ### Changed

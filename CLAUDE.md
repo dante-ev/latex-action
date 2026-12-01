@@ -23,20 +23,19 @@ on. Non-semver on purpose — see `CHANGELOG.md`.
 
 ## Test locally
 
-The action's entrypoint takes positional args:
-`root_file working_directory compiler args extra_system_packages extra_font_packages`.
+The entrypoint reads the inputs from `INPUT_<NAME>` environment variables, as
+GitHub passes them to Docker actions. Locally, mount the workspace like GitHub
+does and pass the inputs (`action.yml` defaults are not applied, so pass
+`INPUT_COMPILER`/`INPUT_ARGS` or leave both empty to get the defaults):
 
 ```bash
 docker build -t latex-action-test .
-docker run --rm -v "$PWD/test":/data latex-action-test \
-  test.tex /data latexmk \
-  "-pdf -latexoption=-file-line-error -latexoption=-interaction=nonstopmode" "" ""
-# -> test.pdf appears in test/
+docker run --rm -v "$PWD":/github/workspace -w /github/workspace \
+  -e HOME=/github/home -e GITHUB_WORKSPACE=/github/workspace \
+  -e INPUT_ROOT_FILE=test.tex -e INPUT_WORKING_DIRECTORY=test/ \
+  latex-action-test
+# -> test/test.pdf (owned by root; test/.gitignore ignores the outputs)
 ```
-
-(The Dockerfile sets `WORKDIR /root`; pass the mount path as `working_directory`
-so the compiler finds the sources. GitHub Actions injects the workspace dir
-automatically, so real workflows don't need this.)
 
 ## Cutting a release (e.g. `2026-A`)
 
