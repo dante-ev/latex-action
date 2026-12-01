@@ -3,30 +3,44 @@ description: Compiles latex documents using pdflatex, lualatex, xelatex. Full Te
 author: Cheng XU, Oliver Kopp
 inputs:
   root_file:
-    description: The root LaTeX file to be compiled
+    description: The root LaTeX file(s) to be compiled. One per line; glob patterns are supported.
     required: true
   working_directory:
     description: The working directory for the latex compiler to be invoked
+  work_in_root_file_dir:
+    description: Change to each root file's directory before compiling it
+    default: "false"
+  continue_on_error:
+    description: Continue building the remaining documents if one fails. The action still fails in the end.
+    default: "false"
   compiler:
     description: LaTeX engine to be used
     default: latexmk
   args:
     description: Extra arguments to be passed to the latex compiler
-    default: "-pdf -latexoption=-file-line-error -latexoption=-interaction=nonstopmode"
+    default: "-pdf -file-line-error -halt-on-error -interaction=nonstopmode"
   extra_system_packages:
-    description: Install extra packages by apt-get
+    description: Install extra packages by apt-get (separated by space)
+  extra_fonts:
+    description: Extra font files (.ttf/.otf) to install. One per line; glob patterns are supported.
   extra_font_packages:
-    description: Install fonts packaged in zip format
+    description: "Deprecated: use extra_fonts. Install fonts packaged in zip format"
+  pre_compile:
+    description: Bash commands to execute before compilation
+  post_compile:
+    description: Bash commands to execute after compilation
+  latexmk_shell_escape:
+    description: Enable shell-escape for latexmk
+    default: "false"
+  latexmk_use_lualatex:
+    description: Use LuaLaTeX engine with latexmk
+    default: "false"
+  latexmk_use_xelatex:
+    description: Use XeLaTeX engine with latexmk
+    default: "false"
 runs:
   using: docker
   image: Dockerfile
-  args:
-    - ${{ inputs.root_file }}
-    - ${{ inputs.working_directory }}
-    - ${{ inputs.compiler }}
-    - ${{ inputs.args }}
-    - ${{ inputs.extra_system_packages }}
-    - ${{ inputs.extra_font_packages }}
 branding:
   icon: book
   color: blue

@@ -26,6 +26,45 @@ jobs:
           working_directory: test/
           compiler: lualatex
           args: -file-line-error -interaction=nonstopmode
+      - name: Compile LaTeX document with pre/post compile actions
+        uses: ./
+        with:
+          root_file: test.tex
+          working_directory: test/
+          pre_compile: |
+            rm test.pdf
+          post_compile: |
+            ls test.pdf
+      - name: Compile multiple LaTeX documents
+        uses: ./
+        with:
+          root_file: |
+            file1.tex
+            file2.tex
+          working_directory: test/
+      - name: Compile multiple LaTeX documents using glob
+        uses: ./
+        with:
+          root_file: "glob_test*.tex"
+          working_directory: test/
+      - name: Compile multiple LaTeX documents in different directories
+        uses: ./
+        with:
+          root_file: "subdir*/main.tex"
+          working_directory: test/
+          work_in_root_file_dir: true
+      - name: Compile multiple LaTeX documents in different directories using extended glob
+        uses: ./
+        with:
+          root_file: "extglob/!(subdir3)_glob/*.tex"
+          working_directory: test/
+          work_in_root_file_dir: true
+      - name: Compile multiple LaTeX documents in different directories using glob star
+        uses: ./
+        with:
+          root_file: "globstar/**/*.tex"
+          working_directory: test/
+          work_in_root_file_dir: true
       - name: Compile LaTeX document with math symbols
         uses: ./
         with:
@@ -36,6 +75,11 @@ jobs:
         with:
           root_file: biblatex.tex
           working_directory: test/
+      - name: Compile LaTeX document with eps figure
+        uses: ./
+        with:
+          root_file: eps.tex
+          working_directory: test/
       - name: Compile LaTeX document with minted
         uses: ./
         with:
@@ -43,14 +87,78 @@ jobs:
           working_directory: test/
           extra_system_packages: python3-pygments
           args: "-pdf -latexoption=-shell-escape -latexoption=-file-line-error -latexoption=-interaction=nonstopmode"
+      - name: Compile LaTeX document with minted, latexmk_shell_escape and latexmk_use_lualatex
+        uses: ./
+        with:
+          root_file: minted.tex
+          working_directory: test/
+          extra_system_packages: python3-pygments
+          latexmk_shell_escape: true
+          latexmk_use_lualatex: true
+          pre_compile: |
+            latexmk -C minted.tex
+      - name: Download extra fonts
+        run: |
+          curl -OL https://github.com/silnrsi/font-doulos/raw/78bd59af3dd78e8276918471d8a228348bf741e8/references/v6200/DoulosSIL-Regular.ttf
+      - name: Compile LaTeX document with extra_fonts
+        uses: ./
+        with:
+          root_file: extra_fonts.tex
+          working_directory: test/
+          latexmk_use_xelatex: true
+          extra_fonts: "./../DoulosSIL-Regular.ttf"
+      - name: Compile LaTeX document with arara and graphviz
+        uses: ./
+        with:
+          root_file: graphviz.tex
+          working_directory: test/
+          compiler: arara
+          args: "--verbose"
+      - name: Compile LaTeX document with package from TEXINPUTS
+        uses: ./
+        with:
+          root_file: texinputs.tex
+          working_directory: test/
+        env:
+          TEXINPUTS: ".:./texinputs//:"
+      - name: Compile LaTeX document with continue_on_error
+        id: continue_on_error
+        uses: ./
+        with:
+          root_file: |
+            error.tex
+            not_error.tex
+          working_directory: test/
+          continue_on_error: true
+        continue-on-error: true
+      - name: Check that continue_on_error still reports the failure
+        run: test "${{ steps.continue_on_error.outcome }}" = failure
       - name: Check pdf files
         run: |
           set -e
           file test/test.pdf | grep -q ' PDF '
+          file test/file1.pdf | grep -q ' PDF '
+          file test/file2.pdf | grep -q ' PDF '
+          file test/glob_test1.pdf | grep -q ' PDF '
+          file test/glob_test2.pdf | grep -q ' PDF '
+          file test/subdir1/main.pdf | grep -q ' PDF '
+          file test/subdir2/main.pdf | grep -q ' PDF '
+          file test/extglob/subdir1_glob/main.pdf | grep -q ' PDF '
+          file test/extglob/subdir2_glob/main.pdf | grep -q ' PDF '
+          test ! -e test/extglob/subdir3_glob/main.pdf
+          file test/globstar/subdir/main.pdf | grep -q ' PDF '
+          file test/globstar/subdir/subdir/subdir/main.pdf | grep -q ' PDF '
           file test/math.pdf | grep -q ' PDF '
           file test/biblatex.pdf | grep -q ' PDF '
+          file test/eps.pdf | grep -q ' PDF '
           file test/minted.pdf | grep -q ' PDF '
+          file test/extra_fonts.pdf | grep -q ' PDF '
+          file test/graphviz.pdf | grep -q ' PDF '
+          file test/abc.pdf | grep -q ' PDF '
+          file test/texinputs.pdf | grep -q ' PDF '
+          file test/not_error.pdf | grep -q ' PDF '
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: test-directory
           path: test/
