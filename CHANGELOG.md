@@ -12,6 +12,8 @@ We use letters instead of numbers to avoid confusion with the automatic builds s
 
 This version is continuously built based on [DANTE e.V.'s docker-texlive `edge` build](https://github.com/dante-ev/docker-texlive/).
 
+## [2026-D] - 2026-12-02
+
 ### Added
 
 - `root_file` accepts multiple files (one per line) and glob patterns, including `**` and extended globs. Ported from [xu-cheng/latex-action](https://github.com/xu-cheng/latex-action).
@@ -22,6 +24,7 @@ This version is continuously built based on [DANTE e.V.'s docker-texlive `edge` 
 
 ### Changed
 
+- Base on [DANTE e.V.'s docker-texlive 2026-D](https://github.com/dante-ev/docker-texlive/releases/tag/2026-D)
 - Default `args` are `-pdf -file-line-error -halt-on-error -interaction=nonstopmode`: the build stops at the first LaTeX error.
 - A missing `root_file` is reported with a clear error message.
 - `extra_system_packages` installs non-interactively and without suggested packages.
@@ -119,7 +122,8 @@ This version is continuously built based on [DANTE e.V.'s docker-texlive `edge` 
 
 - Initial public release
 
-[edge]: https://github.com/dante-ev/latex-action/compare/2026-C...edge
+[edge]: https://github.com/dante-ev/latex-action/compare/2026-D...edge
+[2026-D]: https://github.com/dante-ev/latex-action/compare/2026-C...2026-D
 [2026-C]: https://github.com/dante-ev/latex-action/compare/2026-B...2026-C
 [2026-B]: https://github.com/dante-ev/latex-action/compare/2026-A...2026-B
 [2026-A]: https://github.com/dante-ev/latex-action/compare/2025-A...2026-A
