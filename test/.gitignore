@@ -275,3 +275,7 @@ TSWLatexianTemp*
 
 *.pdf
 *.dot
+
+# ltx2any
+*_tmp/
+*.log.md

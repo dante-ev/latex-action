@@ -16,6 +16,8 @@ This version is continuously built based on [DANTE e.V.'s docker-texlive `edge` 
 
 ### Added
 
+- Errors and warnings from the LaTeX log are shown as GitHub annotations at the offending file and line and listed in the job summary.
+- `compiler: ltx2any` is supported; its log digest is added to the job summary.
 - `root_file` accepts multiple files (one per line) and glob patterns, including `**` and extended globs. Ported from [xu-cheng/latex-action](https://github.com/xu-cheng/latex-action).
 - New inputs `work_in_root_file_dir`, `continue_on_error`, `pre_compile`, `post_compile`, `extra_fonts`, `latexmk_shell_escape`, `latexmk_use_lualatex`, and `latexmk_use_xelatex`.
 - `working_directory` is created if it does not exist.

@@ -3,7 +3,12 @@
 GitHub Action that compiles LaTeX documents inside the
 [`ghcr.io/dante-ev/texlive`](https://github.com/dante-ev/docker-texlive) image.
 It is a thin wrapper: `action.yml` (inputs) + `Dockerfile` (FROM the texlive
-image, copies `entrypoint.sh`).
+image, copies `entrypoint.sh` and `report.rb`).
+
+The `Dockerfile` also installs [ltx2any](https://github.com/reitzig/ltx2any)
+(pinned commit). Its gems include `texlogparser`, which `report.rb` uses to
+turn the LaTeX log into annotations and the job summary. Once docker-texlive
+ships ltx2any, drop the install here.
 
 The default branch is **`edge`** (not `main`).
 
