@@ -1,4 +1,4 @@
-FROM ghcr.io/dante-ev/texlive:2026-D
+FROM ghcr.io/dante-ev/texlive:edge
 
 WORKDIR /root
 
