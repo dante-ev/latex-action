@@ -6,9 +6,9 @@ It is a thin wrapper: `action.yml` (inputs) + `Dockerfile` (FROM the texlive
 image, copies `entrypoint.sh` and `report.rb`).
 
 The `Dockerfile` also installs [ltx2any](https://github.com/reitzig/ltx2any)
-(pinned commit). Its gems include `texlogparser`, which `report.rb` uses to
-turn the LaTeX log into annotations and the job summary. Once docker-texlive
-ships ltx2any, drop the install here.
+(pinned commit), and texlogsieve from a pinned `main` commit, because `report.rb`
+needs its unreleased `--json` option to turn the LaTeX log into annotations and
+the job summary. Drop each install once docker-texlive ships it.
 
 The default branch is **`edge`** (not `main`).
 

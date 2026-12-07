@@ -145,7 +145,8 @@ report() {
   if [[ ! -f "$log" ]]; then
     return 0
   fi
-  BUNDLE_GEMFILE=/opt/ltx2any/Gemfile bundle exec texlogparser -f json -i "$log" 2>/dev/null |
+  # texlogsieve's exit status encodes what it found, not whether it worked
+  { texlua /opt/texlogsieve/texlogsieve --json "$log" || true; } |
     ruby /root/report.rb "$1" "$markdown_log"
 }
 

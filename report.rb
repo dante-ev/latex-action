@@ -1,4 +1,4 @@
-# Turns texlogparser's JSON (stdin) into GitHub annotations and a job summary.
+# Turns the JSON of `texlogsieve --json` (stdin) into GitHub annotations and a job summary.
 # Usage: report.rb ROOT_FILE [MARKDOWN_LOG]
 # Exits 3 if the log contains errors, so callers can fail compilers that do not.
 
@@ -12,7 +12,8 @@ rescue JSON::ParserError
   warn "Could not parse the LaTeX log of #{root_file}; no annotations."
   exit 0
 end
-messages = messages.select { |m| %w[error warning].include?(m['level']) }
+# texlogsieve's levels above warning (critical, unknown) are no errors: those are flagged as "error".
+messages = messages.map { |m| m.merge('level' => m['severity'] == 'error' ? 'error' : 'warning') }
 
 workspace = ENV['GITHUB_WORKSPACE']
 
@@ -34,14 +35,14 @@ def escape_property(text)
 end
 
 rows = messages.map do |m|
-  file = repo_path(m['source_file'], workspace)
-  line = m.dig('source_lines', 'from')
+  file = repo_path(m['file'], workspace)
+  line = m['line']
   text = m['message'].strip
   properties = ["title=#{escape_property("LaTeX #{m['level']} (#{root_file})")}"]
   properties << "file=#{escape_property(file)}" if file
   properties << "line=#{line}" if file && line
   puts "::#{m['level']} #{properties.join(',')}::#{escape_data(text)}"
-  { level: m['level'], location: [file || m['source_file'], line].compact.join(':'), text: text }
+  { level: m['level'], location: [file || m['file'], line].compact.join(':'), text: text }
 end
 
 errors = rows.count { |r| r[:level] == 'error' }
