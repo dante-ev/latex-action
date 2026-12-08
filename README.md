@@ -76,11 +76,10 @@ GitHub Action to compile LaTeX documents. This actions runs on docker using a [m
     Enable shell-escape, use LuaLaTeX, or use XeLaTeX with `latexmk`.
     Only valid with the default `compiler: latexmk`. Default to `false`.
 
-## Annotations and job summary
+## Annotations
 
 After each document, the action reads the LaTeX log and reports its errors and warnings as [annotations](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-a-warning-message) at the offending file and line, also for files included with `\input` or `\include`.
 On pull requests, they appear inline in the "Files changed" tab.
-The job summary lists them per root file.
 The log is expected next to the root file's job name (e.g., `main.log` for `main.tex`); with `-outdir` or `-jobname` in `args`, no annotations are created.
 
 ## Examples

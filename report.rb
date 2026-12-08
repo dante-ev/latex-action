@@ -1,4 +1,4 @@
-# Turns the JSON of `texlogsieve --json` (stdin) into GitHub annotations and a job summary.
+# Turns the JSON of `texlogsieve --json` (stdin) into GitHub annotations (plus ltx2any's digest in the job summary).
 # Usage: report.rb ROOT_FILE [MARKDOWN_LOG]
 # Exits 3 if the log contains errors, so callers can fail compilers that do not.
 
@@ -34,36 +34,20 @@ def escape_property(text)
   escape_data(text).gsub(':', '%3A').gsub(',', '%2C')
 end
 
-rows = messages.map do |m|
+messages.each do |m|
   file = repo_path(m['file'], workspace)
-  line = m['line']
-  text = m['message'].strip
   properties = ["title=#{escape_property("LaTeX #{m['level']} (#{root_file})")}"]
   properties << "file=#{escape_property(file)}" if file
-  properties << "line=#{line}" if file && line
-  puts "::#{m['level']} #{properties.join(',')}::#{escape_data(text)}"
-  { level: m['level'], location: [file || m['file'], line].compact.join(':'), text: text }
+  properties << "line=#{m['line']}" if file && m['line']
+  puts "::#{m['level']} #{properties.join(',')}::#{escape_data(m['message'].strip)}"
 end
 
-errors = rows.count { |r| r[:level] == 'error' }
-warnings = rows.size - errors
-
+# Annotations already carry every message; only ltx2any's rendered digest adds to that.
 summary_path = ENV['GITHUB_STEP_SUMMARY']
-if summary_path && !summary_path.empty?
+if summary_path && !summary_path.empty? && markdown_log && File.file?(markdown_log)
   File.open(summary_path, 'a') do |summary|
-    summary.puts "### `#{root_file}`: #{errors} error(s), #{warnings} warning(s)", ''
-    if markdown_log && File.file?(markdown_log)
-      summary.puts '<details><summary>Log digest by ltx2any</summary>', '', File.read(markdown_log), '', '</details>', ''
-    elsif rows.any?
-      summary.puts '| | Location | Message |', '|---|---|---|'
-      rows.each do |r|
-        icon = r[:level] == 'error' ? ':x:' : ':warning:'
-        text = r[:text].gsub('|', '\|').gsub("\n", '<br>')
-        summary.puts "| #{icon} | `#{r[:location]}` | #{text} |"
-      end
-      summary.puts ''
-    end
+    summary.puts "<details><summary>Log digest of <code>#{root_file}</code> by ltx2any</summary>", '', File.read(markdown_log), '', '</details>', ''
   end
 end
 
-exit(errors.positive? ? 3 : 0)
+exit(messages.any? { |m| m['level'] == 'error' } ? 3 : 0)
